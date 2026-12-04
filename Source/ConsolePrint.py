@@ -26,6 +26,8 @@ class ConsolePrint:
     @staticmethod
     def ask_for_word() -> str:
         word = input('Input word: ')
+        word = word.strip().lower()
+
         return word
 
     @staticmethod
@@ -36,12 +38,12 @@ class ConsolePrint:
     def guess(cls, word: Word, guess: str) -> None:
         for i in range(len(word)):
             if guess[i] == word[i]:
-                print(cls.Colors.BACK_GREEN + guess[i], end=cls.Colors.RESET)
+                print(cls.Colors.BACK_GREEN + guess[i].upper(), end=cls.Colors.RESET)
             elif guess[i] in word:
                 # todo: Add multiple characters check
-                print(cls.Colors.BACK_YELLOW + guess[i], end=cls.Colors.RESET)
+                print(cls.Colors.BACK_YELLOW + guess[i].upper(), end=cls.Colors.RESET)
             else:
-                print(guess[i], end=cls.Colors.RESET)
+                print(guess[i].upper(), end=cls.Colors.RESET)
         print()
 
     @classmethod
@@ -57,6 +59,28 @@ class ConsolePrint:
     def lose(cls, word: Word) -> None:
         print(cls.Colors.FORE_RED + 'Lose!' + cls.Colors.RESET)
         print(f'Answer: {word}')
+
+    @classmethod
+    def keyboard(cls, word: Word) -> None:
+        upper_row = 'йцукенгшщзхъ'.upper()
+        mid_row = 'фывапролджэ'.upper()
+        lower_row = 'ячсмитьбю'.upper()
+
+        all_rows = [upper_row, mid_row, lower_row]
+
+        print()
+        for row_i, row in enumerate(all_rows):
+            print(' ' * row_i, end='')
+            for char in row:
+                if char.lower() in word.chars_in_place:
+                    print(cls.Colors.BACK_GREEN + char, end=cls.Colors.RESET)
+                elif char.lower() in word.chars_exist:
+                    print(cls.Colors.BACK_YELLOW + char, end=cls.Colors.RESET)
+                else:
+                    print(char, end='')
+                print(' ', end='')
+            print()
+        print()
 
     @staticmethod
     def clear() -> None:

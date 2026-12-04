@@ -8,7 +8,7 @@ class Wordly:
 
     def play_word(self) -> None:
         word = self._Dictionary.get_word()
-        max_attempts = len(word) + 2
+        max_attempts = len(word) + 3
         error = ''
 
         while True:
@@ -23,6 +23,9 @@ class Wordly:
             ConsolePrint.word_base(word)
             for guess in word.guesses:
                 ConsolePrint.guess(word, guess)
+
+            # Print keyboard
+            ConsolePrint.keyboard(word)
 
             # Make guess
             guess = ConsolePrint.ask_for_word()

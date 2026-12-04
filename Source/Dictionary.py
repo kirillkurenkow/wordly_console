@@ -6,18 +6,26 @@ class Word(str):
         super().__init__()
         self._value = value
         self._guesses = []
+        self._chars_in_place = []
+        self._chars_exist = []
         self._solved = False
 
     def reinitialize(self) -> None:
         self._solved = False
         self._guesses.clear()
+        self._chars_in_place.clear()
+        self._chars_exist.clear()
 
-    def make_guess(self, guess: str) -> ...:
+    def make_guess(self, guess: str) -> None:
         self._guesses.append(guess)
         if guess == self:
             self._solved = True
-
-        # todo: return Фул зеленое слово?
+        for i, char in enumerate(guess):
+            if self[i] == char:
+                self._chars_in_place.append(char)
+            elif char in self:
+                # todo Add multiple characters check
+                self._chars_exist.append(char)
 
     @property
     def used(self) -> bool:
@@ -30,6 +38,14 @@ class Word(str):
     @property
     def guesses(self) -> list[str]:
         return self._guesses.copy()
+
+    @property
+    def chars_in_place(self) -> list[str]:
+        return self._chars_in_place.copy()
+
+    @property
+    def chars_exist(self) -> list[str]:
+        return self._chars_exist.copy()
 
     @property
     def solved(self) -> bool:
