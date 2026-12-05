@@ -5,6 +5,7 @@ from typing import Callable
 
 import colorama
 
+from .Statistics import Statistics, GameStats, GameResult
 from .Dictionary import Dictionary
 
 __all__ = [
@@ -21,8 +22,9 @@ RESET = colorama.Style.RESET_ALL
 
 
 class Wordly:
-    def __init__(self, dictionary: Dictionary, dict_only: bool = False) -> None:
+    def __init__(self, dictionary: Dictionary, statistics: Statistics, dict_only: bool = False) -> None:
         self._Dictionary = dictionary
+        self._Statistics = statistics
         self._dict_only = dict_only
 
     @staticmethod
@@ -69,7 +71,11 @@ class Wordly:
                 pass
             if choice not in range(1 - int(bool(back_option_name and back_option_func)), len(menu) + 1):
                 Logger.warning('Invalid menu choice: "%s"', choice)
-                return self.print_game_menu(menu)
+                return self.print_game_menu(
+                    menu=menu,
+                    back_option_name=back_option_name,
+                    back_option_func=back_option_func,
+                )
             break
         Logger.info('User menu choice: "%s"', list(menu.keys())[choice - 1])
 
@@ -232,12 +238,22 @@ class Wordly:
                     break
 
             if won:
+                game_result = GameResult.WIN
                 Logger.info('User win!')
                 print(Fore.LIGHTGREEN_EX + 'YOU WON!' + RESET)
             else:
+                game_result = GameResult.LOSS
                 Logger.info('User lose!')
                 print(Fore.LIGHTRED_EX + 'YOU LOSE!' + RESET)
                 print(f'The answer is: ' + Fore.LIGHTBLUE_EX + word.upper() + RESET)
+
+
+            game_stats = GameStats(
+                word=word,
+                guesses=guesses,
+                result=game_result,
+            )
+            self._Statistics.add_game_result(game_stats)
 
             input_ = input('\nPress any key to continue or press 0 to go back to the main menu ...\n>> ').strip()
             if input_ == '0':
@@ -248,8 +264,33 @@ class Wordly:
         pass
 
     def statistics(self) -> None:
-        # todo: Statistics menu
-        pass
+        base_color = Fore.LIGHTBLUE_EX
+        if self._Statistics.win_percentage:
+            if self._Statistics.win_percentage >= 50:
+                win_percentage_color = Fore.LIGHTGREEN_EX
+            else:
+                win_percentage_color = Fore.LIGHTRED_EX
+        else:
+            win_percentage_color = Fore.LIGHTYELLOW_EX
+        average_attempts_color = base_color if self._Statistics.average_attempts else Fore.LIGHTYELLOW_EX
+        games_won_color = Fore.LIGHTGREEN_EX if self._Statistics.win_count else Fore.LIGHTYELLOW_EX
+        games_lost_color = Fore.LIGHTRED_EX if self._Statistics.lose_count else Fore.LIGHTYELLOW_EX
+        current_win_streak_color = Fore.LIGHTGREEN_EX if self._Statistics.win_streak else Fore.LIGHTYELLOW_EX
+        max_win_streak_color = Fore.LIGHTGREEN_EX if self._Statistics.max_win_streak else Fore.LIGHTYELLOW_EX
+
+        statistics_message = \
+            'User statistics\n' \
+            f'Games played: {base_color}{self._Statistics.games_played}{RESET}\n' \
+            f'Games won: {games_won_color}{self._Statistics.win_count}{RESET}\n' \
+            f'Games lost: {games_lost_color}{self._Statistics.lose_count}{RESET}\n' \
+            f'Win percentage: {win_percentage_color}{self._Statistics.win_percentage}{RESET}\n' \
+            f'Average attempts: {average_attempts_color}{self._Statistics.average_attempts}{RESET}\n' \
+            f'Current win streak: {current_win_streak_color}{self._Statistics.win_streak}{RESET}\n' \
+            f'Maximum win streak: {max_win_streak_color}{self._Statistics.max_win_streak}{RESET}\n'
+
+        self.clear_console()
+        print(statistics_message)
+        input('\nPress any key to go back to the main menu ...')
 
     def help(self) -> None:
         """

@@ -7,10 +7,12 @@ from pathlib import Path
 from Source import (
     Dictionary,
     Wordly,
+    Statistics,
 )
 
 VERSION = '0.0.4'
 BASE_DICTIONARY_FILENAME = Path(__file__).parent / 'words.txt'
+STATISTICS_FILENAME = Path(__file__).parent / '.statistics.txt'
 
 
 def check_path(value: str) -> Path:
@@ -31,7 +33,9 @@ def check_path(value: str) -> Path:
 
 def main(dictionary_filename: Path) -> None:
     dictionary = Dictionary(dictionary_filename)
-    game = Wordly(dictionary)
+    statistics = Statistics(STATISTICS_FILENAME)
+    with statistics:
+        game = Wordly(dictionary, statistics)
     game.main_cycle()
 
 
