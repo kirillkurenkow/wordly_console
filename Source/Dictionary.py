@@ -1,96 +1,98 @@
+import logging
 import random
+from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    from pathlib import Path
 
-class Word(str):
-    def __init__(self, value: str) -> None:
-        super().__init__()
-        self._value = value
-        self._guesses = []
-        self._chars_in_place = []
-        self._chars_exist = []
-        self._solved = False
-
-    def reinitialize(self) -> None:
-        self._solved = False
-        self._guesses.clear()
-        self._chars_in_place.clear()
-        self._chars_exist.clear()
-
-    def make_guess(self, guess: str) -> None:
-        self._guesses.append(guess)
-        if guess == self:
-            self._solved = True
-        for i, char in enumerate(guess):
-            if self[i] == char:
-                self._chars_in_place.append(char)
-            elif char in self:
-                # todo Add multiple characters check
-                self._chars_exist.append(char)
-
-    @property
-    def used(self) -> bool:
-        return bool(self._guesses)
-
-    @property
-    def guesses_count(self) -> int:
-        return len(self._guesses)
-
-    @property
-    def guesses(self) -> list[str]:
-        return self._guesses.copy()
-
-    @property
-    def chars_in_place(self) -> list[str]:
-        return self._chars_in_place.copy()
-
-    @property
-    def chars_exist(self) -> list[str]:
-        return self._chars_exist.copy()
-
-    @property
-    def solved(self) -> bool:
-        return self._solved
+__all__ = [
+    'Dictionary',
+]
+Logger = logging.getLogger(__name__)
 
 
 class Dictionary:
-    def __init__(self, filename: str, shuffle: bool = True) -> None:
-        self._words = self._read_dictionary_file(filename, shuffle=shuffle)
+    """
+    Class for working with words list
+    """
+
+    def __init__(self, filename: Path, shuffle: bool = True) -> None:
+        self._shuffle = shuffle
+        self._words = self._read_dictionary_file(filename)
+        self._used_words = []
+
+    def __getitem__(self, item) -> str:
+        return (self._words + self._used_words)[item]
 
     @property
-    def words_solved(self) -> int:
-        words_solved = [word for word in self._words if word.solved]
+    def words_count(self) -> int:
+        """
+        Total words count in dictionary
 
-        return len(words_solved)
+        :return: Words count
+        :rtype:  int
+        """
+        return len(self._words) + len(self._used_words)
 
-    @property
-    def words_total(self) -> int:
-        return len(self._words)
+    def shuffle_words(self) -> None:
+        """
+        Shuffle the words list
 
-    def reinitialize_words(self) -> None:
+        :return: None
+        """
+        Logger.debug('Shuffling words ...')
         random.shuffle(self._words)
-        for word in self._words:
-            word.reinitialize()
 
-    def get_word(self) -> Word:
-        for word in self._words:
-            if not word.used:
-                return word
+    def get_word(self) -> str:
+        """
+        Get a word from the dictionary
 
-        # todo: Warning: all words used
-        self.reinitialize_words()
-        return self.get_word()
+        :return: Word
+        :rtype:  str
+        """
+        # If complete dictionary complete - reshuffle words
+        if not self._words:
+            Logger.info('All words complete!')
+            self._words = self._used_words.copy()
+            if self._shuffle:
+                random.shuffle(self._words)
+            self._used_words.clear()
 
+        # Pick first word from dictionary
+        word = self._words.pop()
+        self._used_words.append(word)
+        Logger.info('New word picked from the dictionary: "%s"', word)
 
-    @staticmethod
-    def _read_dictionary_file(filename: str, shuffle: bool = True) -> list[Word]:
+        return word
+
+    def _read_dictionary_file(self, filename: Path) -> list[str]:
+        """
+        Read the words list from a file
+
+        :param Path filename: Dictionary file name
+
+        :return: Words list
+        :rtype:  list[str]
+        """
+        # Read dictionary file
+        Logger.info('Reading dictionary file from "%s" ...', filename)
         with open(filename, encoding='utf-8', mode='r') as file:
             data = file.readlines()
+        Logger.debug('Raw dictionary data: \n%s', data)
 
-        data = [x.strip(' !.,;\n\t') for x in data]
-        data = [x.lower() for x in data]
-        words = [Word(x) for x in data]
+        data = [x.strip(' !.,;\n\t') for x in data]  # Remove extra characters
+        data = [x.lower() for x in data if x]  # Set all words to lower case
+        data = list(set(data))  # Remove same words
+        Logger.info('Dictionary words: %s', '; '.join(data))
 
-        if shuffle:
-            random.shuffle(words)
+        # Check if dictionary is empty
+        if not data:
+            error = 'Dictionary file is empty'
+            Logger.error(error)
+            raise ValueError(error)
 
-        return words
+        # Shuffle words
+        if self._shuffle:
+            random.shuffle(data)
+
+        return data
